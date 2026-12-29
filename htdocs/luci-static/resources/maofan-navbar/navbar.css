@@ -70,13 +70,14 @@
 #maofan-navbar-root.hide-text .maofan-navbar__item span { display: none; }
 #maofan-navbar-root.hide-icon .maofan-navbar__item svg { display: none; }
 #maofan-navbar-root.no-highlight .maofan-navbar__item.is-active { background: transparent; }
+#maofan-navbar-root.no-shadow .maofan-navbar__inner { box-shadow: none; }
 #maofan-navbar-root .maofan-navbar__item.is-active {
 	color: var(--mnb-accent);
 	opacity: 1;
 	background: color-mix(in srgb, var(--mnb-accent) 13%, transparent);
 	font-weight: 600;
 }
-html.maofan-navbar-enabled body { padding-bottom: calc(var(--mnb-height, 58px) + 34px) !important; }
+html.maofan-navbar-enabled body { padding-bottom: var(--mnb-body-offset, 92px) !important; }
 @media (min-width: 768px) and (max-width: 1024px) {
 	#maofan-navbar-root .maofan-navbar__inner { max-width: 680px; }
 }
