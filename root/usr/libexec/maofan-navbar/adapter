@@ -1,0 +1,80 @@
+#!/bin/sh
+# MaoFan theme footer adapter. Safe, marked, reversible patch.
+set -eu
+
+TEMPLATE="/usr/share/ucode/luci/template/themes/maofan/footer.ut"
+BEGIN="<!-- MAOFAN-NAVBAR:BEGIN -->"
+END="<!-- MAOFAN-NAVBAR:END -->"
+CSS='<link rel="stylesheet" href="/luci-static/resources/maofan-navbar/navbar.css">'
+JS="<script>L.require('maofan-navbar/navbar').then(function(m) { m.init(); }).catch(function(e) { console.warn('MaoFan Navbar', e); });</script>"
+
+usage() {
+	echo "Usage: $0 enable|disable|status" >&2
+	exit 2
+}
+
+[ "$#" -eq 1 ] || usage
+[ -f "$TEMPLATE" ] || { echo "MaoFan footer template not found: $TEMPLATE" >&2; exit 1; }
+
+case "$1" in
+	status)
+		if grep -Fq "$BEGIN" "$TEMPLATE"; then
+			echo "enabled"
+		else
+			echo "disabled"
+		fi
+		;;
+	enable)
+		if grep -Fq "$BEGIN" "$TEMPLATE"; then
+			echo "MaoFan navbar adapter already installed"
+			exit 0
+		fi
+		grep -Fq "<script>L.require('menu-maofan')</script>" "$TEMPLATE" || {
+			echo "Unsupported MaoFan footer version: expected menu-maofan anchor not found; no changes made" >&2
+			exit 1
+		}
+		BACKUP="$TEMPLATE.maofan-navbar.bak.$(date +%Y%m%d%H%M%S)"
+		cp -p "$TEMPLATE" "$BACKUP"
+		TMP="$TEMPLATE.maofan-navbar.tmp"
+		awk -v begin="$BEGIN" -v end="$END" -v css="$CSS" -v js="$JS" '
+			{ print }
+			index($0, "<script>L.require(\047menu-maofan\047)</script>") {
+				print "\t\t" begin
+				print "\t\t" css
+				print "\t\t" js
+				print "\t\t" end
+			}
+		' "$TEMPLATE" > "$TMP"
+		if ! grep -Fq "$BEGIN" "$TMP"; then
+			rm -f "$TMP"
+			echo "Patch failed; original template unchanged" >&2
+			exit 1
+		fi
+		cat "$TMP" > "$TEMPLATE"
+		rm -f "$TMP"
+		echo "MaoFan navbar adapter enabled. Backup: $BACKUP"
+		;;
+	disable)
+		if ! grep -Fq "$BEGIN" "$TEMPLATE"; then
+			echo "MaoFan navbar adapter is not installed"
+			exit 0
+		fi
+		BACKUP="$TEMPLATE.maofan-navbar.bak.$(date +%Y%m%d%H%M%S)"
+		cp -p "$TEMPLATE" "$BACKUP"
+		TMP="$TEMPLATE.maofan-navbar.tmp"
+		awk -v begin="$BEGIN" -v end="$END" '
+			index($0, begin) { skip=1; next }
+			index($0, end) { skip=0; next }
+			!skip { print }
+		' "$TEMPLATE" > "$TMP"
+		if grep -Fq "$BEGIN" "$TMP" || grep -Fq "$END" "$TMP"; then
+			rm -f "$TMP"
+			echo "Could not safely remove adapter; original template unchanged" >&2
+			exit 1
+		fi
+		cat "$TMP" > "$TEMPLATE"
+		rm -f "$TMP"
+		echo "MaoFan navbar adapter disabled. Backup: $BACKUP"
+		;;
+	*) usage ;;
+esac
