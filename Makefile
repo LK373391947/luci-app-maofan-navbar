@@ -1,10 +1,10 @@
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=MaoFan Theme Bottom Navbar
+LUCI_TITLE:=MaoFan 导航插件设置
 LUCI_DEPENDS:=+luci-base +luci-theme-maofan
 LUCI_PKGARCH:=all
 PKG_NAME:=luci-app-maofan-navbar
-PKG_VERSION:=1.2.0
+PKG_VERSION:=2.0.0
 PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk
@@ -19,7 +19,7 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-  Configurable bottom navigation bar specifically integrated with the MaoFan LuCI theme.
+  Configurable MaoFan LuCI bottom navigation with glass appearance controls and automatic theme integration.
 endef
 
 define Build/Compile
@@ -39,6 +39,28 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/maofan-navbar/navbar.css $(1)/www/luci-static/resources/maofan-navbar/navbar.css
 	$(INSTALL_DIR) $(1)/usr/libexec/maofan-navbar
 	$(INSTALL_BIN) ./root/usr/libexec/maofan-navbar/adapter $(1)/usr/libexec/maofan-navbar/adapter
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./root/etc/init.d/maofan-navbar $(1)/etc/init.d/maofan-navbar
+endef
+
+define Package/$(PKG_NAME)/postinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || {
+	/etc/init.d/maofan-navbar enable >/dev/null 2>&1 || true
+	/etc/init.d/maofan-navbar start >/dev/null 2>&1 || true
+}
+exit 0
+endef
+
+define Package/$(PKG_NAME)/prerm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || {
+	if [ "$$1" = "remove" ]; then
+		/etc/init.d/maofan-navbar disable >/dev/null 2>&1 || true
+		/etc/init.d/maofan-navbar stop >/dev/null 2>&1 || true
+	fi
+}
+exit 0
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
