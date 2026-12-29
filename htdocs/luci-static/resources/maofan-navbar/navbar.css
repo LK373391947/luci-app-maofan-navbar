@@ -32,6 +32,7 @@
 	padding: 4px 10px;
 	border: 1px solid var(--mnb-border);
 	border-radius: var(--mnb-radius);
+	background: var(--mnb-bg);
 	background: color-mix(in srgb, var(--mnb-bg) var(--mnb-opacity), transparent);
 	-webkit-backdrop-filter: blur(var(--mnb-blur)) saturate(155%);
 	backdrop-filter: blur(var(--mnb-blur)) saturate(155%);
