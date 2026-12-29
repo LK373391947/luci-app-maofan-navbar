@@ -1,17 +1,39 @@
-# 全局加载方案调研
+# 主题接入指南（不覆盖、不修改核心）
 
-## 已确认的 LuCI 页面结构
-LuCI 由 luci-base 的页面外壳模板加载当前主题模板，再加载 luci.js 并实例化当前 view。第三方 app 的 menu.d 只负责注册菜单入口，静态资源放入 luci-static 并不会自动在所有页面执行。
+插件主体只安装静态资源和 UCI 配置。LuCI 的第三方 app 没有通用的全局脚本注入钩子，因此要在主题的页面外壳中显式加载一次适配入口。此操作不修改 luci-base 核心，也不需要覆盖整个主题文件。
 
-## 项目约束
-- 不修改 luci-base 的 header/footer 模板。
-- 不修改 /usr/share/ucode/luci/template/ 下的主题模板。
-- 不用安装脚本覆盖当前主题文件。
-- 不依赖 MaoFan 专有 DOM 类名作为唯一入口。
+## 统一加载代码
 
-## 需要验证的集成路线
-1. 主题协作适配器：由主题显式加载插件提供的 JS/CSS；插件本体不覆盖主题文件。
-2. 用户可控的本地注入适配器：若后续实现，必须备份原文件、检测版本/主题、支持卸载回滚，并在升级后检测冲突；不能作为默认静默行为。
-3. LuCI 上游扩展点：持续跟踪是否出现官方通用的全局资源扩展 API。
+在主题自己的页面外壳模板中，找到 LuCI 全局对象 `L` 已创建、且 `luci.js` 已加载的位置，在页面 footer 的脚本区加入：
 
-在找到满足约束的通用方案前，不将全页面自动显示标记为已实现。
+```html
+<link rel="stylesheet" href="/luci-static/resources/maofan-navbar/navbar.css">
+<script>
+(function () {
+  if (!window.L || !L.require) return;
+  L.require('maofan-navbar/navbar').then(function (navbar) {
+    navbar.init();
+  }).catch(function (err) {
+    if (window.console) console.warn('Maofan Navbar adapter:', err);
+  });
+})();
+</script>
+```
+
+建议放在主题 footer 的 `L.require('menu-...')` 附近，确保 LuCI 已初始化。不同主题模板的实际文件位置可能不同，必须先检查主题版本，不能盲目套用路径。
+
+## 适配器安全原则
+
+- 只追加上述独立加载片段，不替换整个 header/footer。
+- 修改前备份目标模板；检测目标片段是否已存在，避免重复插入。
+- 不支持自动识别的主题/版本停止操作并提示手动接入。
+- 卸载时只移除本插件标记的片段，不恢复整份旧模板，以免覆盖用户后来做的主题修改。
+- 主题升级后重新检测加载片段；不自动覆盖更新后的模板。
+
+## 当前适配状态
+
+运行时模块已提供统一入口 `maofan-navbar/navbar`。此仓库尚未包含针对 MaoFan、Argon、KUCAT、Bootstrap 各版本的自动补丁器；在逐一核对用户实际安装的主题模板前，不宣称已完成一键适配。
+
+## 运行机制
+
+运行时从 UCI 读取 `maofan-navbar`，从 LuCI 菜单树核验配置路径，只显示存在的菜单项。最多显示 8 项。导航目标通过 `L.url()` 生成，图标采用内置 SVG，不请求外部 CDN。
