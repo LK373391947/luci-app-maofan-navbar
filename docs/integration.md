@@ -1,39 +1,37 @@
-# 主题接入指南（不覆盖、不修改核心）
+# MaoFan 主题专用适配
 
-插件主体只安装静态资源和 UCI 配置。LuCI 的第三方 app 没有通用的全局脚本注入钩子，因此要在主题的页面外壳中显式加载一次适配入口。此操作不修改 luci-base 核心，也不需要覆盖整个主题文件。
+本插件只支持 MaoFan 猫点饭主题。主题模板路径按当前 MaoFan 包布局固定为：
 
-## 统一加载代码
+`/usr/share/ucode/luci/template/themes/maofan/footer.ut`
 
-在主题自己的页面外壳模板中，找到 LuCI 全局对象 `L` 已创建、且 `luci.js` 已加载的位置，在页面 footer 的脚本区加入：
+MaoFan 自己的菜单加载器使用 `require ui`、`ui.menu.load()` 和 `ui.menu.getChildren()`。本插件沿用相同 API，从根菜单树开始逐级解析菜单节点，不再使用不存在的 `L.ui.menu.load()` 假设。
 
-```html
-<link rel="stylesheet" href="/luci-static/resources/maofan-navbar/navbar.css">
-<script>
-(function () {
-  if (!window.L || !L.require) return;
-  L.require('maofan-navbar/navbar').then(function (navbar) {
-    navbar.init();
-  }).catch(function (err) {
-    if (window.console) console.warn('Maofan Navbar adapter:', err);
-  });
-})();
-</script>
+## 启用适配
+
+```sh
+/usr/libexec/maofan-navbar/adapter enable
 ```
 
-建议放在主题 footer 的 `L.require('menu-...')` 附近，确保 LuCI 已初始化。不同主题模板的实际文件位置可能不同，必须先检查主题版本，不能盲目套用路径。
+适配器寻找 MaoFan Footer 中的：
 
-## 适配器安全原则
+```html
+<script>L.require('menu-maofan')</script>
+```
 
-- 只追加上述独立加载片段，不替换整个 header/footer。
-- 修改前备份目标模板；检测目标片段是否已存在，避免重复插入。
-- 不支持自动识别的主题/版本停止操作并提示手动接入。
-- 卸载时只移除本插件标记的片段，不恢复整份旧模板，以免覆盖用户后来做的主题修改。
-- 主题升级后重新检测加载片段；不自动覆盖更新后的模板。
+仅在该锚点存在时，在其后追加带唯一标记的 CSS/JS 加载片段。已存在标记时不重复添加。修改前会创建带时间戳的备份。
 
-## 当前适配状态
+## 状态与撤销
 
-运行时模块已提供统一入口 `maofan-navbar/navbar`。此仓库尚未包含针对 MaoFan、Argon、KUCAT、Bootstrap 各版本的自动补丁器；在逐一核对用户实际安装的主题模板前，不宣称已完成一键适配。
+```sh
+/usr/libexec/maofan-navbar/adapter status
+/usr/libexec/maofan-navbar/adapter disable
+```
 
-## 运行机制
+撤销只删除 `MAOFAN-NAVBAR:BEGIN/END` 之间的代码，不恢复整份旧模板，以免覆盖用户在安装后进行的其他主题修改。
 
-运行时从 UCI 读取 `maofan-navbar`，从 LuCI 菜单树核验配置路径，只显示存在的菜单项。最多显示 8 项。导航目标通过 `L.url()` 生成，图标采用内置 SVG，不请求外部 CDN。
+## 兼容边界
+
+- 只对 MaoFan 的 UCode Footer 模板进行适配。
+- 如果模板路径不存在或 `menu-maofan` 锚点不匹配，适配器停止，不做任何修改。
+- MaoFan 主题升级可能替换 Footer；升级后应检查 `adapter status`，必要时重新启用。
+- 不修改 LuCI 核心文件，不覆盖整个主题模板。
