@@ -14,6 +14,14 @@ start() {
 	return 0
 }
 
+status() {
+	[ -x "$ADAPTER" ] || {
+		echo "MaoFan navbar adapter is not installed"
+		return 1
+	}
+	"$ADAPTER" status
+}
+
 stop() {
 	return 0
 }
