@@ -118,7 +118,9 @@ function render(items, settings, tree) {
 	root.style.setProperty('--mnb-bg', settings.background_color || '#20242d');
 	root.style.setProperty('--mnb-opacity', opacity);
 	root.style.setProperty('--mnb-blur', (parseInt(settings.blur || '16', 10) || 0) + 'px');
-	root.style.setProperty('--mnb-height', (parseInt(settings.height || '58', 10) || 58) + 'px');
+	var navHeight = parseInt(settings.height || '58', 10) || 58;
+	root.style.setProperty('--mnb-height', navHeight + 'px');
+	document.documentElement.style.setProperty('--mnb-body-offset', (navHeight + 34) + 'px');
 	root.style.setProperty('--mnb-radius', (parseInt(settings.radius || '18', 10) || 0) + 'px');
 	root.style.setProperty('--mnb-icon-size', (parseInt(settings.icon_size || '22', 10) || 22) + 'px');
 	root.style.setProperty('--mnb-font-size', (parseInt(settings.font_size || '11', 10) || 11) + 'px');
