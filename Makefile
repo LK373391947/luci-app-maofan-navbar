@@ -1,10 +1,10 @@
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=LuCI Configurable Mobile Navbar
-LUCI_DEPENDS:=+luci-base
+LUCI_TITLE:=MaoFan Theme Bottom Navbar
+LUCI_DEPENDS:=+luci-base +luci-theme-maofan
 LUCI_PKGARCH:=all
 PKG_NAME:=luci-app-maofan-navbar
-PKG_VERSION:=1.1.0
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk
@@ -19,7 +19,7 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-  Configurable bottom navigation bar for LuCI themes.
+  Configurable bottom navigation bar specifically integrated with the MaoFan LuCI theme.
 endef
 
 define Build/Compile
@@ -37,6 +37,8 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/maofan-navbar
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/maofan-navbar/navbar.js $(1)/www/luci-static/resources/maofan-navbar/navbar.js
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/maofan-navbar/navbar.css $(1)/www/luci-static/resources/maofan-navbar/navbar.css
+	$(INSTALL_DIR) $(1)/usr/libexec/maofan-navbar
+	$(INSTALL_BIN) ./root/usr/libexec/maofan-navbar/adapter $(1)/usr/libexec/maofan-navbar/adapter
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
