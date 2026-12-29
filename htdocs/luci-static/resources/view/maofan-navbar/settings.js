@@ -92,6 +92,7 @@ return view.extend({
 		o = s.option(form.Value, 'custom_icon', _('自定义图标名称'));
 		o.depends('icon', 'custom');
 		o.placeholder = 'router';
+		o.description = _('填写内置图标标识，例如 router、ethernet、switch、firewall、clash、vpn、docker。');
 		o = s.option(form.Value, 'path', _('绑定 LuCI 菜单路径'));
 		o.rmempty = false;
 		o.placeholder = 'admin/services/openclash';
