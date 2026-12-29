@@ -1,10 +1,10 @@
 'use strict';
 
 /*
- * Maofan Navbar runtime.
- * Load explicitly from a theme adapter after LuCI's global L object exists:
- * L.require('maofan-navbar/navbar').then(function (navbar) { navbar.init(); });
+ * MaoFan-only navbar runtime.
+ * Loaded by the MaoFan footer adapter after menu-maofan.
  */
+'require ui';
 'require uci';
 
 var ICONS = {
@@ -32,51 +32,53 @@ var ICONS = {
 	monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'
 };
 
+function menuChildren(node) {
+	return ui.menu.getChildren(node) || [];
+}
+
+function findMenuNode(tree, path) {
+	var parts = path.split('/').filter(Boolean);
+	var node = tree;
+	for (var i = 0; i < parts.length; i++) {
+		var children = menuChildren(node);
+		node = children.find(function(child) { return child.name === parts[i]; });
+		if (!node)
+			return null;
+	}
+	return node;
+}
+
 function escapeText(value) {
 	return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
 		return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
 	});
 }
 
-function routePath() {
-	var path = window.location.pathname || '';
-	var marker = path.indexOf('/admin/');
-	if (marker >= 0)
-		return path.slice(marker + 1).replace(/\/$/, '');
-	return '';
-}
-
-function findMenuNode(nodes, path) {
-	var parts = path.split('/').filter(Boolean), current = nodes, node = null;
-	for (var i = 0; i < parts.length; i++) {
-		node = null;
-		for (var j = 0; j < current.length; j++) {
-			if (current[j].name === parts[i]) { node = current[j]; break; }
-		}
-		if (!node) return null;
-		current = node.children || [];
-	}
-	return node;
-}
-
 function iconMarkup(name) {
-	var key = name;
-	if (key === 'home' || key === 'house') key = 'house';
-	if (key === 'hard-drive' || key === 'database') key = 'storage';
-	if (key === 'chart-no-axes-column') key = 'chart';
-	if (key === 'app-window') key = 'app';
-	if (key === 'memory-stick') key = 'cpu';
-	if (key === 'refresh-cw') key = 'activity';
-	if (key === 'download' || key === 'upload') key = 'package';
-	if (!ICONS[key]) key = 'app';
+	var aliases = {
+		home: 'house', 'hard-drive': 'storage', database: 'storage',
+		'chart-no-axes-column': 'chart', 'app-window': 'app',
+		'memory-stick': 'cpu', 'refresh-cw': 'activity',
+		download: 'package', upload: 'package'
+	};
+	var key = aliases[name] || name;
+	if (!ICONS[key])
+		key = 'app';
 	return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[key] + '</g></svg>';
 }
 
-function render(items, settings, menuTree) {
-	var existing = document.getElementById('maofan-navbar-root');
-	if (existing) existing.remove();
+function routePath() {
+	var path = window.location.pathname || '';
+	var marker = path.indexOf('/admin/');
+	return marker >= 0 ? path.slice(marker + 1).replace(/\/$/, '') : '';
+}
+
+function render(items, settings, tree) {
+	var old = document.getElementById('maofan-navbar-root');
+	if (old)
+		old.remove();
+
 	var width = window.innerWidth;
-	var mobile = parseInt(settings.mobile_max_width || '767', 10);
 	var tablet = parseInt(settings.tablet_max_width || '1024', 10);
 	var desktopMode = settings.desktop_mode || 'hide';
 	if (settings.enabled !== '1' || (width > tablet && desktopMode === 'hide') ||
@@ -84,12 +86,13 @@ function render(items, settings, menuTree) {
 		return;
 
 	var valid = items.filter(function(item) {
-		return item.enabled !== '0' && item.path && /^[a-zA-Z0-9_/-]+$/.test(item.path) &&
-			findMenuNode(menuTree, item.path);
+		return item.enabled !== '0' && item.path &&
+			/^[a-zA-Z0-9_/-]+$/.test(item.path) && findMenuNode(tree, item.path);
 	}).sort(function(a, b) {
 		return (parseInt(a.sort || '0', 10) || 0) - (parseInt(b.sort || '0', 10) || 0);
 	}).slice(0, 8);
-	if (!valid.length) return;
+	if (!valid.length)
+		return;
 
 	var current = routePath();
 	var root = document.createElement('nav');
@@ -98,18 +101,19 @@ function render(items, settings, menuTree) {
 	root.setAttribute('aria-label', '快捷导航');
 	var inner = document.createElement('div');
 	inner.className = 'maofan-navbar__inner';
+
 	valid.forEach(function(item) {
-		var link = document.createElement('a');
 		var path = item.path.replace(/^\/+|\/+$/g, '');
+		var link = document.createElement('a');
 		var active = current === path || current.indexOf(path + '/') === 0;
 		link.className = 'maofan-navbar__item' + (active ? ' is-active' : '');
 		link.href = L.url(path);
 		link.title = item.title || path;
 		link.setAttribute('aria-label', item.title || path);
-		link.innerHTML = iconMarkup(item.icon === 'custom' ? item.custom_icon : item.icon) +
-			'<span>' + escapeText(item.title || path.split('/').pop()) + '</span>';
+		link.innerHTML = iconMarkup(item.icon) + '<span>' + escapeText(item.title || path.split('/').pop()) + '</span>';
 		inner.appendChild(link);
 	});
+
 	root.appendChild(inner);
 	document.body.appendChild(root);
 	document.documentElement.classList.add('maofan-navbar-enabled');
@@ -117,24 +121,22 @@ function render(items, settings, menuTree) {
 
 return L.Class.extend({
 	init: function() {
-		var self = this;
-		if (window.__maofanNavbarInit) return;
+		if (window.__maofanNavbarInit)
+			return;
 		window.__maofanNavbarInit = true;
-		Promise.all([
-			uci.load('maofan-navbar'),
-			L.ui.menu.load()
-		]).then(function(results) {
-			var sections = uci.sections('maofan-navbar', 'item') || [];
-			var main = uci.get('maofan-navbar', 'main') || {};
+
+		Promise.all([ uci.load('maofan-navbar'), ui.menu.load() ]).then(function(results) {
+			var items = uci.sections('maofan-navbar', 'item') || [];
+			var settings = uci.get('maofan-navbar', 'main') || {};
 			var tree = results[1];
-			render(sections, main, tree.children || []);
-			var rerender = function() { render(sections, main, tree.children || []); };
-			window.addEventListener('resize', rerender);
-			window.addEventListener('popstate', rerender);
-			window.addEventListener('hashchange', rerender);
+			var draw = function() { render(items, settings, tree); };
+			draw();
+			window.addEventListener('resize', draw);
+			window.addEventListener('popstate', draw);
+			window.addEventListener('hashchange', draw);
 		}).catch(function(err) {
 			if (window.console && console.warn)
-				console.warn('Maofan Navbar: unable to load configuration/menu tree', err);
+				console.warn('MaoFan Navbar: unable to load configuration/menu tree', err);
 		});
 	}
 });
