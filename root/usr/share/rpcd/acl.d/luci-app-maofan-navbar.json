@@ -1,0 +1,11 @@
+{
+  "luci-app-maofan-navbar": {
+    "description": "Grant access to Maofan Navbar configuration",
+    "read": {
+      "uci": [ "maofan-navbar" ]
+    },
+    "write": {
+      "uci": [ "maofan-navbar" ]
+    }
+  }
+}
