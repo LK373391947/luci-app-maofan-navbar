@@ -62,6 +62,7 @@ define Package/$(PKG_NAME)/prerm
 	if [ "$$1" = "remove" ]; then
 		/etc/init.d/maofan-navbar disable >/dev/null 2>&1 || true
 		/etc/init.d/maofan-navbar stop >/dev/null 2>&1 || true
+		/usr/libexec/maofan-navbar/adapter disable >/dev/null 2>&1 || true
 	fi
 }
 exit 0
