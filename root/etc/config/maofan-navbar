@@ -1,0 +1,26 @@
+config navbar 'main'
+	option enabled '1'
+	option mobile_max_width '767'
+	option tablet_max_width '1024'
+	option desktop_mode 'hide'
+
+config item
+	option title '首页'
+	option icon 'home'
+	option path 'admin/status/overview'
+	option enabled '1'
+	option sort '10'
+
+config item
+	option title '网络'
+	option icon 'network'
+	option path 'admin/network'
+	option enabled '1'
+	option sort '20'
+
+config item
+	option title '系统'
+	option icon 'settings'
+	option path 'admin/system'
+	option enabled '1'
+	option sort '30'
