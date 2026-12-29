@@ -1,0 +1,10 @@
+{
+  "admin/services/maofan-navbar": {
+    "title": "底部导航设置",
+    "order": 90,
+    "action": {
+      "type": "view",
+      "path": "maofan-navbar/settings"
+    }
+  }
+}
