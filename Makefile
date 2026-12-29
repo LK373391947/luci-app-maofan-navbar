@@ -45,6 +45,8 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) ./root/usr/libexec/maofan-navbar/adapter $(1)/usr/libexec/maofan-navbar/adapter
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./root/etc/init.d/maofan-navbar $(1)/etc/init.d/maofan-navbar
+	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) ./root/etc/uci-defaults/99-maofan-navbar $(1)/etc/uci-defaults/99-maofan-navbar
 endef
 
 define Package/$(PKG_NAME)/postinst
