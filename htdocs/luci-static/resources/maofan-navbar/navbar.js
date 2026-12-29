@@ -29,7 +29,16 @@ var ICONS = {
 	cloud: '<path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1A4 4 0 0 0 7 16.5h12"/>',
 	package: '<path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/>',
 	power: '<path d="M12 2v10M5.6 5.6a9 9 0 1 0 12.8 0"/>',
-	monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'
+	monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+	router: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 15h10"/>',
+	ethernet: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v5M12 4v5M16 4v5M8 14v2M12 14v2M16 14v2"/>',
+	switch: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/>',
+	firewall: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M4.5 8h15M7 13h10M10 18h4"/>',
+	clash: '<path d="M4 5h16v14H4z"/><path d="m8 9 3 3-3 3M13 15h3"/>',
+	vpn: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+	docker: '<path d="M2 13h20M5 9h3v4H5zM9 9h3v4H9zM13 9h3v4h-3zM9 5h3v3H9zM13 5h3v3h-3z"/><path d="M2 14c1 5 4 7 9 7 5 0 8-2 10-7"/>',
+	refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
+	star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>'
 };
 
 function menuChildren(node) {
@@ -78,6 +87,7 @@ function render(items, settings, tree) {
 	if (old)
 		old.remove();
 
+	document.documentElement.classList.remove('maofan-navbar-enabled');
 	var width = window.innerWidth;
 	var tablet = parseInt(settings.tablet_max_width || '1024', 10);
 	var desktopMode = settings.desktop_mode || 'hide';
@@ -98,6 +108,21 @@ function render(items, settings, tree) {
 	var root = document.createElement('nav');
 	root.id = 'maofan-navbar-root';
 	root.className = 'maofan-navbar';
+	if (settings.show_text === '0') root.classList.add('hide-text');
+	if (settings.show_icon === '0') root.classList.add('hide-icon');
+	if (settings.highlight === '0') root.classList.add('no-highlight');
+	if (settings.shadow === '0') root.classList.add('no-shadow');
+	var opacity = String(settings.bg_opacity || '68%');
+	if (/^\\d+(\\.\\d+)?$/.test(opacity)) opacity += '%';
+	if (!/^\\d+(\\.\\d+)?%$/.test(opacity)) opacity = '68%';
+	root.style.setProperty('--mnb-bg', settings.background_color || '#20242d');
+	root.style.setProperty('--mnb-opacity', opacity);
+	root.style.setProperty('--mnb-blur', (parseInt(settings.blur || '16', 10) || 0) + 'px');
+	root.style.setProperty('--mnb-height', (parseInt(settings.height || '58', 10) || 58) + 'px');
+	root.style.setProperty('--mnb-radius', (parseInt(settings.radius || '18', 10) || 0) + 'px');
+	root.style.setProperty('--mnb-icon-size', (parseInt(settings.icon_size || '22', 10) || 22) + 'px');
+	root.style.setProperty('--mnb-font-size', (parseInt(settings.font_size || '11', 10) || 11) + 'px');
+	root.style.setProperty('--mnb-bottom', (parseInt(settings.bottom || '10', 10) || 0) + 'px');
 	root.setAttribute('aria-label', '快捷导航');
 	var inner = document.createElement('div');
 	inner.className = 'maofan-navbar__inner';
@@ -110,7 +135,7 @@ function render(items, settings, tree) {
 		link.href = L.url(path);
 		link.title = item.title || path;
 		link.setAttribute('aria-label', item.title || path);
-		link.innerHTML = iconMarkup(item.icon) + '<span>' + escapeText(item.title || path.split('/').pop()) + '</span>';
+		link.innerHTML = iconMarkup(item.icon === 'custom' ? item.custom_icon : item.icon) + '<span>' + escapeText(item.title || path.split('/').pop()) + '</span>';
 		inner.appendChild(link);
 	});
 
