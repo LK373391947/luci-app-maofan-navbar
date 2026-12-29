@@ -1,49 +1,53 @@
 # luci-app-maofan-navbar
 
-**MaoFan 猫点饭主题专用底部导航栏**。本项目只适配 MaoFan LuCI 主题，不再承诺兼容 Argon、KUCAT、Bootstrap 或其他主题。
+**MaoFan 导航插件设置**：MaoFan LuCI 主题专用的可配置底部快捷导航。
 
-## 功能
+## 2.0.0
 
-- 在 MaoFan 页面底部显示半透明玻璃风格快捷导航。
-- 后台可启停导航，导航项可增删、排序、改名、选择图标、绑定 LuCI 菜单路径。
-- 从 LuCI 菜单树校验路径；不存在或当前权限不可见的菜单不显示。
-- 内置 SVG 图标，不依赖 CDN。
-- UCI 保存配置，主题适配器采用带标记的局部补丁，可重复执行、可单独撤销。
+- 毛玻璃背景、透明度、模糊程度、尺寸、圆角、图标与字体大小均可配置。
+- 导航项支持自定义名称、图标、路径、启停和排序。
+- 内置 OpenWrt 常用图标与常见页面路径参考。
+- 安装后自动启用主题适配器；系统启动时自动检查并补齐适配。
+- UCI 配置保留在系统配置区，软件包升级不覆盖用户设置。
+- 只修改 MaoFan Footer 中带标记的加载片段，不修改 LuCI 核心。
 
-## 安装与启用
+## 自动启用
 
-安装软件包后，先确认 MaoFan 主题已安装，再执行：
+安装软件包后，postinst 会启用 `/etc/init.d/maofan-navbar`，并立即尝试接入 MaoFan Footer。系统启动时服务会再次检查接入状态。正常使用无需手动执行 adapter 命令。
 
-```sh
-/usr/libexec/maofan-navbar/adapter enable
-```
-
-适配器只在 MaoFan Footer 中找到预期的 `menu-maofan` 加载行后才会修改；会先备份模板，不会覆盖整个主题文件。若主题版本结构不匹配，会停止且不修改。
-
-管理适配器：
+如需手动维护，仍可使用：
 
 ```sh
-/usr/libexec/maofan-navbar/adapter status
+/etc/init.d/maofan-navbar status
+/etc/init.d/maofan-navbar restart
 /usr/libexec/maofan-navbar/adapter disable
 ```
 
-`disable` 只移除本插件标记的代码块，不会用旧备份覆盖后来修改的主题文件。主题升级后如加载入口消失，重新检查后再运行 `enable`。
-
 ## 配置
 
-LuCI 菜单：**服务 → 底部导航管理**。
+LuCI 菜单：**服务 → MaoFan 导航插件设置**。
 
-导航路径填写 LuCI 内部路径，例如 `admin/status/overview`、`admin/network/wireless`，不是 Linux 文件目录，也不是完整 URL。
+LuCI 内部路径示例：
+- MaoFan 首页：`admin/status/overview`
+- 网络接口：`admin/network/network`
+- 无线：`admin/network/wireless`
+- 防火墙：`admin/network/firewall`
+- OpenClash：`admin/services/openclash`
+- PassWall：`admin/services/passwall`
+- PassWall 2：`admin/services/passwall2`
+- 系统日志：`admin/status/logs`
+- 实时监控：`admin/status/realtime`
+- 启动项：`admin/system/startup`
+- 定时任务：`admin/system/crontab`
+
+预设路径会经过 LuCI 菜单树检查；未安装或当前账号不可见的菜单不会显示在导航栏中。不同固件/插件版本的菜单路径可能不同，请以本机菜单树为准。
 
 ## 构建
 
-放入 ImmortalWrt/OpenWrt 源码的自定义 package/feed 后：
-
 ```sh
-make menuconfig
 make package/luci-app-maofan-navbar/compile V=s
 ```
 
 ## License
 
-Apache-2.0
+GPL-3.0
