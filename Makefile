@@ -4,7 +4,7 @@ LUCI_TITLE:=LuCI Configurable Mobile Navbar
 LUCI_DEPENDS:=+luci-base
 LUCI_PKGARCH:=all
 PKG_NAME:=luci-app-maofan-navbar
-PKG_VERSION:=1.0.0
+PKG_VERSION:=1.1.0
 PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk
@@ -19,7 +19,7 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-  Configurable mobile navigation bar for LuCI.
+  Configurable bottom navigation bar for LuCI themes.
 endef
 
 define Build/Compile
@@ -34,6 +34,9 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DATA) ./root/usr/share/rpcd/acl.d/luci-app-maofan-navbar.json $(1)/usr/share/rpcd/acl.d/luci-app-maofan-navbar.json
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/maofan-navbar
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/maofan-navbar/settings.js $(1)/www/luci-static/resources/view/maofan-navbar/settings.js
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/maofan-navbar
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/maofan-navbar/navbar.js $(1)/www/luci-static/resources/maofan-navbar/navbar.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/maofan-navbar/navbar.css $(1)/www/luci-static/resources/maofan-navbar/navbar.css
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
