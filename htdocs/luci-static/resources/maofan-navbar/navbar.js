@@ -113,8 +113,8 @@ function render(items, settings, tree) {
 	if (settings.highlight === '0') root.classList.add('no-highlight');
 	if (settings.shadow === '0') root.classList.add('no-shadow');
 	var opacity = String(settings.bg_opacity || '68%');
-	if (/^\\d+(\\.\\d+)?$/.test(opacity)) opacity += '%';
-	if (!/^\\d+(\\.\\d+)?%$/.test(opacity)) opacity = '68%';
+	if (/^\d+(\.\d+)?$/.test(opacity)) opacity += '%';
+	if (!/^\d+(\.\d+)?%$/.test(opacity)) opacity = '68%';
 	root.style.setProperty('--mnb-bg', settings.background_color || '#20242d');
 	root.style.setProperty('--mnb-opacity', opacity);
 	root.style.setProperty('--mnb-blur', (parseInt(settings.blur || '16', 10) || 0) + 'px');
