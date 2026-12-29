@@ -43,9 +43,6 @@ return view.extend({
 		o.value('show', _('始终显示'));
 		o.value('auto', _('根据屏幕宽度自动适配'));
 
-		s = m.section(form.TypedSection, 'navbar', _('毛玻璃与尺寸'));
-		s.anonymous = true;
-		s.addremove = false;
 		o = s.option(form.Value, 'background_color', _('背景颜色（CSS 色值）'));
 		o.placeholder = '#20242d';
 		o = s.option(form.Value, 'bg_opacity', _('背景透明度'));
