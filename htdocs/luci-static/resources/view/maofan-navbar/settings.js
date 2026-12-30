@@ -2,6 +2,7 @@
 'require view';
 'require form';
 'require uci';
+'require ui';
 
 const ICONS = [
 	[ 'house', '首页' ], [ 'network', '网络拓扑' ], [ 'wifi', '无线' ],
@@ -17,15 +18,61 @@ const ICONS = [
 	[ 'star', '收藏' ], [ 'bell', '通知' ]
 ];
 
+/*
+ * Build selectable destinations from the menu tree returned by admin/menu.
+ * getChildren() filters entries whose dependencies/ACLs are not satisfied.
+ */
+function collectMenuEntries(tree) {
+	var entries = [];
+
+	function walk(node, parts) {
+		ui.menu.getChildren(node).forEach(function(child) {
+			var pathParts = parts.concat(child.name);
+			var path = pathParts.join('/');
+			var hasAction = child.action && typeof child.action === 'object';
+
+			if (child.title && hasAction)
+				entries.push({
+					path: path,
+					title: _(child.title)
+				});
+
+			walk(child, pathParts);
+		});
+	}
+
+	walk(tree, []);
+	entries.sort(function(a, b) {
+		return a.path.localeCompare(b.path);
+	});
+	return entries;
+}
+
 return view.extend({
 	load: function() {
-		return uci.load('maofan-navbar');
+		var self = this;
+
+		return Promise.all([
+			uci.load('maofan-navbar'),
+			ui.menu.load()
+		]).then(function(results) {
+			self.menuTree = results[1];
+			self.menuEntries = collectMenuEntries(self.menuTree);
+			self.configuredItems = uci.sections('maofan-navbar', 'item') || [];
+		});
 	},
 
 	render: function() {
 		let m, s, o;
+		var menuEntries = this.menuEntries || [];
+		var knownPaths = Object.create(null);
+
+		menuEntries.forEach(function(entry) {
+			knownPaths[entry.path] = true;
+		});
+
 		m = new form.Map('maofan-navbar', _('MF导航设置'),
-			_('配置底部快捷导航、图标和毛玻璃外观。导航项目及外观设置保存在 UCI 中，升级插件时保留。'));
+			_('配置底部快捷导航、图标和毛玻璃外观。导航目的地从当前账号可访问的 LuCI 菜单中自动读取。'));
 
 		s = m.section(form.TypedSection, 'navbar', _('导航栏外观与显示'));
 		s.anonymous = true;
@@ -80,7 +127,7 @@ return view.extend({
 		s.addremove = true;
 		s.sortable = true;
 		s.addbtntitle = _('添加导航项目');
-		s.description = _('默认提供 MAOFAN 首页、OpenClash、PASSWALL、网络接口 4 项。可自由增删、排序、改名、选择图标并绑定本机 LuCI 菜单路径。');
+		s.description = _('导航目标由当前 LuCI 菜单树动态识别；仅列出当前账号可访问且依赖条件满足的菜单。插件未安装、菜单被隐藏或账号无权限时，不会作为可选目标。');
 		o = s.option(form.Flag, 'enabled', _('显示'));
 		o.default = '1';
 		o.rmempty = false;
@@ -97,10 +144,22 @@ return view.extend({
 		o.depends('icon', 'custom');
 		o.placeholder = 'router';
 		o.description = _('填写内置图标标识；OpenClash 已提供专用代理节点图标。');
-		o = s.option(form.Value, 'path', _('绑定 LuCI 菜单路径'));
+
+		o = s.option(form.ListValue, 'path', _('绑定 LuCI 菜单'));
 		o.rmempty = false;
-		o.placeholder = 'admin/services/openclash';
-		o.description = _('只填写该导航项实际绑定的菜单路径。常用路径清单请查看下方独立的“常用路径参考”区域。');
+		o.placeholder = _('请选择当前固件中已存在的菜单');
+		o.description = _('列表由 LuCI 实际菜单树生成，不再手动猜测或填写路径。选择项会显示菜单名称及对应路径。');
+		menuEntries.forEach(function(entry) {
+			o.value(entry.path, entry.title + ' — ' + entry.path);
+		});
+
+		/* Keep stale user values visible and recoverable instead of silently erasing them. */
+		(this.configuredItems || []).forEach(function(item) {
+			var path = item.path;
+			if (path && !knownPaths[path])
+				o.value(path, _('⚠ 路径失效（菜单不存在或当前账号不可见）') + ' — ' + path);
+		});
+
 		o = s.option(form.Value, 'sort', _('排序值'));
 		o.datatype = 'uinteger';
 		o.placeholder = '10';
@@ -108,9 +167,12 @@ return view.extend({
 		s = m.section(form.TypedSection, 'navbar', _('常用路径参考（仅供查询）'));
 		s.anonymous = true;
 		s.addremove = false;
-		o = s.option(form.DummyValue, '_path_reference', _('路径清单'));
+		o = s.option(form.DummyValue, '_path_reference', _('当前可用菜单'));
 		o.rawhtml = false;
-		o.default = _('MAOFAN 首页：admin/status/mf-dashboard\nOpenClash：admin/services/openclash\nPASSWALL：admin/services/passwall\n网络接口：admin/network/network\n无线：admin/network/wireless\n防火墙：admin/network/firewall\n系统日志：admin/status/logs\n实时监控：admin/status/realtime\n启动项：admin/system/startup\n定时任务：admin/system/crontab\n提示：路径仅供查询参考，以当前固件实际安装的 LuCI 菜单为准。');
+		o.default = menuEntries.length ?
+			menuEntries.map(function(entry) { return entry.title + '：' + entry.path; }).join('\n') :
+			_('未读取到可用菜单。请确认 LuCI 菜单已加载，并检查当前账号权限。');
+
 		return m.render();
 	}
 });
