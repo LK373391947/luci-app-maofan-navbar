@@ -112,9 +112,10 @@ function render(items, settings, tree) {
 	if (settings.show_icon === '0') root.classList.add('hide-icon');
 	if (settings.highlight === '0') root.classList.add('no-highlight');
 	if (settings.shadow === '0') root.classList.add('no-shadow');
-	var opacity = String(settings.bg_opacity || '68%');
-	if (/^\d+(\.\d+)?$/.test(opacity)) opacity += '%';
-	if (!/^\d+(\.\d+)?%$/.test(opacity)) opacity = '68%';
+	var transparency = String(settings.bg_opacity || '20').replace('%', '');
+	var transparencyValue = Math.max(0, Math.min(100, parseFloat(transparency)));
+	if (!isFinite(transparencyValue)) transparencyValue = 20;
+	var opacity = (100 - transparencyValue) + '%';
 	root.style.setProperty('--mnb-bg', settings.background_color || '#20242d');
 	root.style.setProperty('--mnb-opacity', opacity);
 	root.style.setProperty('--mnb-blur', (parseInt(settings.blur || '16', 10) || 0) + 'px');
