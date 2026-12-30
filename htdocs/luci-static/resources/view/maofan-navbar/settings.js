@@ -64,6 +64,7 @@ return view.extend({
 
 	render: function() {
 		let m, s, o;
+		var titleOption;
 		var menuEntries = this.menuEntries || [];
 		var knownPaths = Object.create(null);
 
@@ -131,10 +132,10 @@ return view.extend({
 		o = s.option(form.Flag, 'enabled', _('显示'));
 		o.default = '1';
 		o.rmempty = false;
-		o = s.option(form.Value, 'title', _('显示名称'));
-		o.rmempty = false;
-		o.maxlength = 24;
-		o.placeholder = _('例如：OpenClash');
+		titleOption = s.option(form.Value, 'title', _('显示名称'));
+		titleOption.rmempty = false;
+		titleOption.maxlength = 24;
+		titleOption.placeholder = _('例如：OpenClash');
 		o = s.option(form.ListValue, 'icon', _('图标'));
 		o.rmempty = false;
 		ICONS.forEach(function(icon) { o.value(icon[0], icon[1] + ' (' + icon[0] + ')'); });
@@ -152,6 +153,12 @@ return view.extend({
 		menuEntries.forEach(function(entry) {
 			o.value(entry.path, entry.title + ' — ' + entry.path);
 		});
+		o.onchange = function(ev, sectionId, value) {
+			var entry = menuEntries.find(function(candidate) { return candidate.path === value; });
+			var titleInput = document.getElementById(titleOption.cbid(sectionId));
+			if (entry && titleInput && !titleInput.value.trim())
+				titleInput.value = entry.title;
+		};
 
 		/* Keep stale user values visible and recoverable instead of silently erasing them. */
 		(this.configuredItems || []).forEach(function(item) {
