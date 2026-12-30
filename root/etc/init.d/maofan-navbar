@@ -1,0 +1,27 @@
+#!/bin/sh /etc/rc.common
+# Automatic, idempotent MaoFan navbar theme integration.
+START=99
+STOP=10
+
+ADAPTER="/usr/libexec/maofan-navbar/adapter"
+
+start() {
+	[ -x "$ADAPTER" ] || return 0
+	# Do not fail boot if MaoFan is absent or its template is not ready yet.
+	if [ -f /usr/share/ucode/luci/template/themes/maofan/footer.ut ]; then
+		"$ADAPTER" enable || logger -t maofan-navbar "Footer integration check failed; retry on next service start"
+	fi
+	return 0
+}
+
+status() {
+	[ -x "$ADAPTER" ] || {
+		echo "MaoFan navbar adapter is not installed"
+		return 1
+	}
+	"$ADAPTER" status
+}
+
+stop() {
+	return 0
+}

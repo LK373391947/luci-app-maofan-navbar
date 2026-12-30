@@ -1,70 +1,91 @@
-/* Maofan Navbar: theme-neutral glass surface */
+/* MaoFan Navbar 2.0: configurable glass surface */
 #maofan-navbar-root {
-	--mnb-bg: var(--background-color, var(--body-bg, rgba(24, 28, 36, .82)));
+	--mnb-bg: var(--background-color, #20242d);
 	--mnb-fg: var(--text-color, var(--body-color, inherit));
-	--mnb-border: var(--border-color, rgba(127, 127, 127, .28));
+	--mnb-border: rgba(255,255,255,.16);
 	--mnb-accent: var(--primary-color, var(--brand-primary, #3986d7));
+	--mnb-opacity: 68%;
+	--mnb-blur: 16px;
+	--mnb-height: 58px;
+	--mnb-radius: 18px;
+	--mnb-icon-size: 22px;
+	--mnb-font-size: 11px;
+	--mnb-bottom: 10px;
 	position: fixed;
 	z-index: 9990;
 	left: max(12px, env(safe-area-inset-left));
 	right: max(12px, env(safe-area-inset-right));
-	bottom: max(10px, env(safe-area-inset-bottom));
+	bottom: max(var(--mnb-bottom), env(safe-area-inset-bottom));
 	color: var(--mnb-fg);
 	font: inherit;
 	pointer-events: none;
 }
 #maofan-navbar-root .maofan-navbar__inner {
 	display: flex;
-	align-items: stretch;
+	align-items: center;
 	justify-content: space-around;
 	gap: 4px;
 	max-width: 760px;
+	height: var(--mnb-height);
+	box-sizing: border-box;
 	margin: 0 auto;
-	padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+	padding: 4px 10px;
 	border: 1px solid var(--mnb-border);
-	border-radius: 18px;
+	border-radius: var(--mnb-radius);
 	background: var(--mnb-bg);
-	background: color-mix(in srgb, var(--mnb-bg) 82%, transparent);
-	-webkit-backdrop-filter: blur(18px) saturate(150%);
-	backdrop-filter: blur(18px) saturate(150%);
-	box-shadow: 0 8px 28px rgba(0,0,0,.16);
+	background: color-mix(in srgb, var(--mnb-bg) var(--mnb-opacity), transparent);
+	-webkit-backdrop-filter: blur(var(--mnb-blur)) saturate(155%);
+	backdrop-filter: blur(var(--mnb-blur)) saturate(155%);
+	box-shadow: 0 8px 28px rgba(0,0,0,.18);
 	pointer-events: auto;
 }
 #maofan-navbar-root .maofan-navbar__item {
 	flex: 1 1 0;
 	min-width: 0;
+	height: 100%;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 4px;
-	padding: 3px 2px;
+	gap: 3px;
+	padding: 2px;
 	border-radius: 11px;
 	color: inherit;
 	opacity: .76;
 	text-decoration: none;
-	font-size: 11px;
-	line-height: 1.25;
+	font-size: var(--mnb-font-size);
+	line-height: 1.15;
 	white-space: nowrap;
 }
-#maofan-navbar-root .maofan-navbar__item svg { width: 21px; height: 21px; flex: none; }
-#maofan-navbar-root .maofan-navbar__item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#maofan-navbar-root .maofan-navbar__item svg {
+	width: var(--mnb-icon-size);
+	height: var(--mnb-icon-size);
+	flex: none;
+}
+#maofan-navbar-root .maofan-navbar__item span {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#maofan-navbar-root.hide-text .maofan-navbar__item { gap: 0; }
+#maofan-navbar-root.hide-text .maofan-navbar__item span { display: none; }
+#maofan-navbar-root.hide-icon .maofan-navbar__item svg { display: none; }
+#maofan-navbar-root.no-highlight .maofan-navbar__item.is-active { background: transparent; }
+#maofan-navbar-root.no-shadow .maofan-navbar__inner { box-shadow: none; }
 #maofan-navbar-root .maofan-navbar__item.is-active {
 	color: var(--mnb-accent);
 	opacity: 1;
-	background: color-mix(in srgb, var(--mnb-accent) 12%, transparent);
+	background: color-mix(in srgb, var(--mnb-accent) 13%, transparent);
 	font-weight: 600;
 }
-html.maofan-navbar-enabled body { padding-bottom: 92px !important; }
+html.maofan-navbar-enabled body { padding-bottom: var(--mnb-body-offset, 92px) !important; }
 @media (min-width: 768px) and (max-width: 1024px) {
 	#maofan-navbar-root .maofan-navbar__inner { max-width: 680px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-	#maofan-navbar-root .maofan-navbar__inner { background: var(--mnb-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (prefers-color-scheme: light) {
-	#maofan-navbar-root { --mnb-bg: var(--background-color, rgba(255,255,255,.94)); }
-}
-@media (prefers-color-scheme: dark) {
-	#maofan-navbar-root { --mnb-bg: var(--background-color, rgba(25,28,34,.88)); }
+	#maofan-navbar-root .maofan-navbar__inner {
+		background: var(--mnb-bg);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
