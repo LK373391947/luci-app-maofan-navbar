@@ -118,10 +118,26 @@ return view.extend({
 		o = s.option(form.Value, 'bottom', _('底部悬浮距离（px）'));
 		o.datatype = 'range(0,40)';
 		o.placeholder = '10';
+		/*
+		 * Keep all visual switches together. Explicit defaults and rmempty=false
+		 * ensure the saved UCI values match the runtime's 1=on / 0=off checks.
+		 */
 		o = s.option(form.Flag, 'shadow', _('显示阴影'));
+		o.default = '1';
+		o.rmempty = false;
+		o.description = _('控制导航栏背景阴影，关闭后仅移除阴影，不影响毛玻璃效果。');
 		o = s.option(form.Flag, 'show_icon', _('显示图标'));
+		o.default = '1';
+		o.rmempty = false;
+		o.description = _('控制导航项目图标的显示；关闭后保留文字。');
 		o = s.option(form.Flag, 'show_text', _('显示文字'));
+		o.default = '1';
+		o.rmempty = false;
+		o.description = _('控制导航项目名称的显示；关闭后保留图标。');
 		o = s.option(form.Flag, 'highlight', _('高亮当前页面'));
+		o.default = '1';
+		o.rmempty = false;
+		o.description = _('当前所在菜单对应的导航项目使用主题强调色和背景高亮。');
 
 		s = m.section(form.TypedSection, 'item', _('导航项目管理'));
 		s.anonymous = true;
@@ -170,15 +186,6 @@ return view.extend({
 		o = s.option(form.Value, 'sort', _('排序值'));
 		o.datatype = 'uinteger';
 		o.placeholder = '10';
-
-		s = m.section(form.TypedSection, 'navbar', _('常用路径参考（仅供查询）'));
-		s.anonymous = true;
-		s.addremove = false;
-		o = s.option(form.DummyValue, '_path_reference', _('当前可用菜单'));
-		o.rawhtml = false;
-		o.default = menuEntries.length ?
-			menuEntries.map(function(entry) { return entry.title + '：' + entry.path; }).join('\n') :
-			_('未读取到可用菜单。请确认 LuCI 菜单已加载，并检查当前账号权限。');
 
 		return m.render();
 	}
