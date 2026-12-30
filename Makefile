@@ -1,10 +1,10 @@
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=MaoFan 导航插件设置
+LUCI_TITLE:=MF导航设置
 LUCI_DEPENDS:=+luci-base +luci-theme-maofan
 LUCI_PKGARCH:=all
 PKG_NAME:=luci-app-maofan-navbar
-PKG_VERSION:=2.0.0
+PKG_VERSION:=2.0.2
 PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk

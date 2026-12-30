@@ -27,9 +27,11 @@
 	gap: 4px;
 	max-width: 760px;
 	height: var(--mnb-height);
+	min-height: var(--mnb-height);
 	box-sizing: border-box;
 	margin: 0 auto;
-	padding: 4px 10px;
+	padding: 3px 10px;
+	box-sizing: border-box;
 	border: 1px solid var(--mnb-border);
 	border-radius: var(--mnb-radius);
 	background: var(--mnb-bg);
@@ -42,6 +44,8 @@
 #maofan-navbar-root .maofan-navbar__item {
 	flex: 1 1 0;
 	min-width: 0;
+	min-height: 0;
+	box-sizing: border-box;
 	height: 100%;
 	display: flex;
 	flex-direction: column;

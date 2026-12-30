@@ -2,32 +2,80 @@
 'require view';
 'require form';
 'require uci';
+'require ui';
 
 const ICONS = [
-	[ 'house', '首页' ], [ 'network', '网络' ], [ 'wifi', '无线' ],
+	[ 'house', '首页' ], [ 'network', '网络拓扑' ], [ 'wifi', '无线' ],
 	[ 'globe', '互联网' ], [ 'server', '服务器' ], [ 'storage', '存储' ],
 	[ 'shield', '防火墙/安全' ], [ 'settings', '系统设置' ],
 	[ 'terminal', '终端' ], [ 'activity', '实时状态' ], [ 'chart', '流量统计' ],
 	[ 'app', '应用' ], [ 'folder', '文件' ], [ 'clock', '时间' ],
 	[ 'users', '用户' ], [ 'cpu', 'CPU' ], [ 'plug', '网口/接口' ],
 	[ 'cloud', '云服务' ], [ 'package', '软件包' ], [ 'power', '电源' ],
-	[ 'monitor', '设备监控' ], [ 'router', '路由器' ], [ 'ethernet', '以太网' ],
-	[ 'switch', '交换机' ], [ 'firewall', '防火墙' ], [ 'clash', '代理' ],
-	[ 'vpn', 'VPN' ], [ 'docker', 'Docker' ], [ 'refresh', '刷新' ],
+	[ 'monitor', '设备监控' ], [ 'router', '路由器' ], [ 'ethernet', '以太网接口' ],
+	[ 'switch', '交换机' ], [ 'firewall', '防火墙' ], [ 'clash', 'OpenClash 代理' ],
+	[ 'vpn', 'PassWall / VPN' ], [ 'docker', 'Docker' ], [ 'refresh', '刷新' ],
 	[ 'star', '收藏' ], [ 'bell', '通知' ]
 ];
 
+/*
+ * Build selectable destinations from the menu tree returned by admin/menu.
+ * getChildren() filters entries whose dependencies/ACLs are not satisfied.
+ */
+function collectMenuEntries(tree) {
+	var entries = [];
+
+	function walk(node, parts) {
+		ui.menu.getChildren(node).forEach(function(child) {
+			var pathParts = parts.concat(child.name);
+			var path = pathParts.join('/');
+			var hasAction = child.action && typeof child.action === 'object';
+
+			if (child.title && hasAction)
+				entries.push({
+					path: path,
+					title: _(child.title)
+				});
+
+			walk(child, pathParts);
+		});
+	}
+
+	walk(tree, []);
+	entries.sort(function(a, b) {
+		return a.path.localeCompare(b.path);
+	});
+	return entries;
+}
+
 return view.extend({
 	load: function() {
-		return uci.load('maofan-navbar');
+		var self = this;
+
+		return Promise.all([
+			uci.load('maofan-navbar'),
+			ui.menu.load()
+		]).then(function(results) {
+			self.menuTree = results[1];
+			self.menuEntries = collectMenuEntries(self.menuTree);
+			self.configuredItems = uci.sections('maofan-navbar', 'item') || [];
+		});
 	},
 
 	render: function() {
 		let m, s, o;
-		m = new form.Map('maofan-navbar', _('MaoFan 导航插件设置'),
-			_('自定义底部导航项目、OpenWrt 常用入口和毛玻璃外观。配置保存在 UCI 中，升级插件时保留。'));
+		var titleOption;
+		var menuEntries = this.menuEntries || [];
+		var knownPaths = Object.create(null);
 
-		s = m.section(form.TypedSection, 'navbar', _('导航栏与设备适配'));
+		menuEntries.forEach(function(entry) {
+			knownPaths[entry.path] = true;
+		});
+
+		m = new form.Map('maofan-navbar', _('MF导航设置'),
+			_('配置底部快捷导航、图标和毛玻璃外观。导航目的地从当前账号可访问的 LuCI 菜单中自动读取。'));
+
+		s = m.section(form.TypedSection, 'navbar', _('导航栏外观与显示'));
 		s.anonymous = true;
 		s.addremove = false;
 		o = s.option(form.Flag, 'enabled', _('启用底部导航'));
@@ -46,18 +94,22 @@ return view.extend({
 		o = s.option(form.Value, 'background_color', _('背景颜色（CSS 色值）'));
 		o.placeholder = '#20242d';
 		o = s.option(form.Value, 'bg_opacity', _('背景透明度'));
-		o.placeholder = '68%';
-		o.description = _('填写百分比，例如 45%、68%、85%。');
+		o.datatype = 'range(0,100)';
+		o.placeholder = '20';
+		o.default = '20';
+		o.description = _('透明度 20% 表示背景不透明度为 80%。');
 		o = s.option(form.Value, 'blur', _('毛玻璃模糊程度（px）'));
 		o.datatype = 'range(0,40)';
-		o.placeholder = '16';
+		o.placeholder = '6';
+		o.default = '6';
 		o = s.option(form.Value, 'height', _('导航栏高度（px）'));
 		o.datatype = 'range(42,100)';
 		o.placeholder = '58';
+		o.description = _('图标会随导航栏高度等比例缩放，避免高度变化时被挤压。');
 		o = s.option(form.Value, 'radius', _('圆角大小（px）'));
 		o.datatype = 'range(0,40)';
 		o.placeholder = '18';
-		o = s.option(form.Value, 'icon_size', _('图标大小（px）'));
+		o = s.option(form.Value, 'icon_size', _('图标基准大小（px）'));
 		o.datatype = 'range(14,36)';
 		o.placeholder = '22';
 		o = s.option(form.Value, 'font_size', _('文字大小（px）'));
@@ -76,30 +128,58 @@ return view.extend({
 		s.addremove = true;
 		s.sortable = true;
 		s.addbtntitle = _('添加导航项目');
-		s.description = _('支持自由增删、排序和绑定 LuCI 页面。路径会通过当前 LuCI 菜单树校验，不存在或无权限的菜单不会显示。');
+		s.description = _('导航目标由当前 LuCI 菜单树动态识别；仅列出当前账号可访问且依赖条件满足的菜单。插件未安装、菜单被隐藏或账号无权限时，不会作为可选目标。');
 		o = s.option(form.Flag, 'enabled', _('显示'));
 		o.default = '1';
 		o.rmempty = false;
-		o = s.option(form.Value, 'title', _('显示名称'));
-		o.rmempty = false;
-		o.maxlength = 24;
-		o.placeholder = _('例如：OpenClash');
+		titleOption = s.option(form.Value, 'title', _('显示名称'));
+		titleOption.rmempty = false;
+		titleOption.maxlength = 24;
+		titleOption.placeholder = _('例如：OpenClash');
 		o = s.option(form.ListValue, 'icon', _('图标'));
 		o.rmempty = false;
 		ICONS.forEach(function(icon) { o.value(icon[0], icon[1] + ' (' + icon[0] + ')'); });
-		o.value('custom', _('自定义图标名称'));
+		o.value('custom', _('自定义内置图标标识'));
 		o.default = 'house';
-		o = s.option(form.Value, 'custom_icon', _('自定义图标名称'));
+		o = s.option(form.Value, 'custom_icon', _('自定义图标标识'));
 		o.depends('icon', 'custom');
 		o.placeholder = 'router';
-		o.description = _('填写内置图标标识，例如 router、ethernet、switch、firewall、clash、vpn、docker。');
-		o = s.option(form.Value, 'path', _('绑定 LuCI 菜单路径'));
+		o.description = _('填写内置图标标识；OpenClash 已提供专用代理节点图标。');
+
+		o = s.option(form.ListValue, 'path', _('绑定 LuCI 菜单'));
 		o.rmempty = false;
-		o.placeholder = 'admin/services/openclash';
-		o.description = _('常用路径参考：MaoFan 首页 admin/status/overview；网络接口 admin/network/network；无线 admin/network/wireless；防火墙 admin/network/firewall；OpenClash admin/services/openclash；PassWall admin/services/passwall；PassWall 2 admin/services/passwall2；系统日志 admin/status/logs；实时监控 admin/status/realtime；启动项 admin/system/startup；定时任务 admin/system/crontab。以本机实际菜单树为准。');
+		o.placeholder = _('请选择当前固件中已存在的菜单');
+		o.description = _('列表由 LuCI 实际菜单树生成，不再手动猜测或填写路径。选择项会显示菜单名称及对应路径。');
+		menuEntries.forEach(function(entry) {
+			o.value(entry.path, entry.title + ' — ' + entry.path);
+		});
+		o.onchange = function(ev, sectionId, value) {
+			var entry = menuEntries.find(function(candidate) { return candidate.path === value; });
+			var titleInput = document.getElementById(titleOption.cbid(sectionId));
+			if (entry && titleInput && !titleInput.value.trim())
+				titleInput.value = entry.title;
+		};
+
+		/* Keep stale user values visible and recoverable instead of silently erasing them. */
+		(this.configuredItems || []).forEach(function(item) {
+			var path = item.path;
+			if (path && !knownPaths[path])
+				o.value(path, _('⚠ 路径失效（菜单不存在或当前账号不可见）') + ' — ' + path);
+		});
+
 		o = s.option(form.Value, 'sort', _('排序值'));
 		o.datatype = 'uinteger';
 		o.placeholder = '10';
+
+		s = m.section(form.TypedSection, 'navbar', _('常用路径参考（仅供查询）'));
+		s.anonymous = true;
+		s.addremove = false;
+		o = s.option(form.DummyValue, '_path_reference', _('当前可用菜单'));
+		o.rawhtml = false;
+		o.default = menuEntries.length ?
+			menuEntries.map(function(entry) { return entry.title + '：' + entry.path; }).join('\n') :
+			_('未读取到可用菜单。请确认 LuCI 菜单已加载，并检查当前账号权限。');
+
 		return m.render();
 	}
 });

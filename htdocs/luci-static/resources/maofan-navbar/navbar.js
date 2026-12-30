@@ -34,7 +34,7 @@ var ICONS = {
 	ethernet: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v5M12 4v5M16 4v5M8 14v2M12 14v2M16 14v2"/>',
 	switch: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/>',
 	firewall: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M4.5 8h15M7 13h10M10 18h4"/>',
-	clash: '<path d="M4 5h16v14H4z"/><path d="m8 9 3 3-3 3M13 15h3"/>',
+	clash: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v4M21 12h-4M12 21v-4M3 12h4M5.6 5.6l3 3M18.4 5.6l-3 3M18.4 18.4l-3-3M5.6 18.4l3-3"/>',
 	vpn: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
 	docker: '<path d="M2 13h20M5 9h3v4H5zM9 9h3v4H9zM13 9h3v4h-3zM9 5h3v3H9zM13 5h3v3h-3z"/><path d="M2 14c1 5 4 7 9 7 5 0 8-2 10-7"/>',
 	refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
@@ -112,9 +112,10 @@ function render(items, settings, tree) {
 	if (settings.show_icon === '0') root.classList.add('hide-icon');
 	if (settings.highlight === '0') root.classList.add('no-highlight');
 	if (settings.shadow === '0') root.classList.add('no-shadow');
-	var opacity = String(settings.bg_opacity || '68%');
-	if (/^\d+(\.\d+)?$/.test(opacity)) opacity += '%';
-	if (!/^\d+(\.\d+)?%$/.test(opacity)) opacity = '68%';
+	var transparency = String(settings.bg_opacity || '20').replace('%', '');
+	var transparencyValue = Math.max(0, Math.min(100, parseFloat(transparency)));
+	if (!isFinite(transparencyValue)) transparencyValue = 20;
+	var opacity = (100 - transparencyValue) + '%';
 	root.style.setProperty('--mnb-bg', settings.background_color || '#20242d');
 	root.style.setProperty('--mnb-opacity', opacity);
 	root.style.setProperty('--mnb-blur', (parseInt(settings.blur || '16', 10) || 0) + 'px');
@@ -122,7 +123,10 @@ function render(items, settings, tree) {
 	root.style.setProperty('--mnb-height', navHeight + 'px');
 	document.documentElement.style.setProperty('--mnb-body-offset', (navHeight + 34) + 'px');
 	root.style.setProperty('--mnb-radius', (parseInt(settings.radius || '18', 10) || 0) + 'px');
-	root.style.setProperty('--mnb-icon-size', (parseInt(settings.icon_size || '22', 10) || 22) + 'px');
+	var baseIconSize = parseInt(settings.icon_size || '22', 10) || 22;
+	var scaledIconSize = Math.round(baseIconSize * navHeight / 58);
+	scaledIconSize = Math.max(14, Math.min(38, scaledIconSize));
+	root.style.setProperty('--mnb-icon-size', scaledIconSize + 'px');
 	root.style.setProperty('--mnb-font-size', (parseInt(settings.font_size || '11', 10) || 11) + 'px');
 	root.style.setProperty('--mnb-bottom', (parseInt(settings.bottom || '10', 10) || 0) + 'px');
 	root.setAttribute('aria-label', '快捷导航');
