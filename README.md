@@ -27,20 +27,7 @@
 
 LuCI 菜单：**服务 → MaoFan 导航插件设置**。
 
-LuCI 内部路径示例：
-- MaoFan 首页：`admin/status/overview`
-- 网络接口：`admin/network/network`
-- 无线：`admin/network/wireless`
-- 防火墙：`admin/network/firewall`
-- OpenClash：`admin/services/openclash`
-- PassWall：`admin/services/passwall`
-- PassWall 2：`admin/services/passwall2`
-- 系统日志：`admin/status/logs`
-- 实时监控：`admin/status/realtime`
-- 启动项：`admin/system/startup`
-- 定时任务：`admin/system/crontab`
-
-“常用路径参考”区域展示当前可见菜单及实际路径，仅供查询。旧配置中已失效的路径会在设置页以警告选项保留，用户可重新绑定；导航运行时会自动忽略失效目标。插件是否可选以当前 LuCI 菜单树为准，不以静态插件名称列表推断。
+LuCI 页面路径不再维护静态清单，实际候选项由当前设备菜单树实时生成。\n\n“常用路径参考”区域展示当前可见菜单及实际路径，仅供查询。旧配置中已失效的路径会在设置页以警告选项保留，用户可重新绑定；导航运行时会自动忽略失效目标。插件是否可选以当前 LuCI 菜单树为准，不以静态插件名称列表推断。
 
 ## 构建
 
