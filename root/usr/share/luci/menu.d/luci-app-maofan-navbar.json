@@ -1,6 +1,6 @@
 {
-  "admin/services/maofan-navbar": {
-    "title": "MaoFan 导航插件设置",
+  "admin/system/maofan-navbar": {
+    "title": "MF导航设置",
     "order": 90,
     "action": {
       "type": "view",
